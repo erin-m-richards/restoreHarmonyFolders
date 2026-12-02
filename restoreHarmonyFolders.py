@@ -76,9 +76,9 @@ def main():
         print(f"\nProposed new folder names saved to {Path(path.join(hsFolder, outputFolderNames)).resolve()}.")
         if len(manualList) > 0:
             print(f"\tYou need to input a name in the 'GUID' column for the following folders or they will not be renamed:")
-            print(f"\tIf you ran RenameHarmonyFolders to change the names of these folders, you may still have the 'RenameHarmonyFolders_output' .csv file in your 'hs' folder to help.")
             for manualName in manualList:
                 print(f"\t\t{manualName}")
+            print(f"\tIf you ran RenameHarmonyFolders to change the names of these folders, you may still have the 'RenameHarmonyFolders_output' .csv file in your 'hs' folder to help.")
 
         ## PART TWO: Open that file (with any user changes) and rename or copy and rename the folders.
         # Allow user to specify the .csv file.
@@ -146,7 +146,15 @@ def main():
         if renameChoice == "rename":
             print("Renaming folders...")
         elif renameChoice == "copy":
-            print("Copying and renaming folders...")
+            # Get the folder above the 'hs' folder.
+            folderAboveHS = hsFolder.replace('/', '\\').split('\\')[:-1]
+            folderAboveHSname = "\\".join(folderAboveHS)
+            # Create a new folder called 'restored' to preserve the proper archive architecture for Harmony.
+            restoredFolder = path.join(folderAboveHSname, "restored", "hs")
+            RFpath = Path(restoredFolder).resolve()
+            # Create the new folder if it doesn't exist already.
+            RFpath.mkdir(parents=True, exist_ok=True)
+            print(f"Copying and renaming folders to {RFpath}...")
         else:
             print("Exiting program without renaming folders...")
 
@@ -156,14 +164,6 @@ def main():
             print("\nRenaming folders:")
         elif renameChoice == "copy":
             print("\nCopying and renaming folders:")
-            # Get the folder above the 'hs' folder.
-            folderAboveHS = hsFolder.replace('/', '\\').split('\\')[:-1]
-            folderAboveHSname = "\\".join(folderAboveHS)
-            # Create a new folder called 'restored' to preserve the proper archive architecture for Harmony.
-            restoredFolder = path.join(folderAboveHSname, "restored", "hs")
-            RFpath = Path(restoredFolder).resolve()
-            # Create the new folder if it doesn't exist already.
-            RFpath.mkdir(parents=True, exist_ok=True)
             # Create a list of all the other metadata files that are important to copy over to the new folder.
             importantFilePaths = [path.join(hsFolder, "_hs.txt"), path.join(hsFolder, "_objmeta.txt"), path.join(hsFolder, "_structure.txt")]
             for importantFile in importantFilePaths: # For each of these files...
