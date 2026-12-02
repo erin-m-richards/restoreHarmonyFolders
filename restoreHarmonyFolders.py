@@ -1,0 +1,200 @@
+from os import listdir, path, rename, mkdir
+import tkinter as tk
+from tkinter import filedialog
+import pandas as pd
+import numpy as np
+from datetime import datetime
+from pathlib import Path
+from shutil import copytree
+import sys
+
+## PART ONE: Get the original GUIDs from the metadata and create an output file.
+# Allow user to specify the hs folder.
+root = tk.Tk()
+root.withdraw()
+print("\nNote: The selection window may be hidden behind other windows.\n")
+print("\tSelect the 'hs' folder that contains your exported data.\n")
+hsFolder = filedialog.askdirectory(title="Select the 'hs' folder that contains your exported data.")
+if hsFolder == "":
+    print("No 'hs' folder selected. Aborting program...")
+    sys.exit(1)
+
+# Make the start of the final data list.
+dataList = pd.DataFrame(columns=['FilePath', 'FolderName', 'GUID'])
+
+# Create a dummy for the folders that have errors.
+manualList = []
+errorList = []
+
+print("Gathering the original folder names (GUIDs) from metadata...")
+print(f"Gathering GUID metadata from:")
+
+# Get all the original folder names (GUIDs) from the .xml file in each folder.
+for folder in listdir(hsFolder): # For each item in the 'hs' folder...
+    if path.isdir(path.join(hsFolder, folder)): # If the item is a folder...
+        print(f"\t{folder}")
+        # Get the full folder path.
+        folderPath = path.join(hsFolder, folder)
+        # Set a flag to check if the .xml file in that folder has been found.
+        xmlFound = False
+        for file in listdir(folderPath): # For each file in that folder...
+            if file.endswith(".xml") and len(file) == 27: # If the file ends with .xml and has the right length to be a GUID .xml file...
+                # Read the .xml file.
+                df = pd.read_xml(path.join(folderPath, file))
+                # Get the original GUID from the .xml file.
+                guid = df['MeasurementID'][0]
+                # Add the .xml file path, GUID, and original folder name to the data list.
+                newRow = pd.DataFrame({'XMLFilePath': path.join(folderPath, file), 'GUID': guid, 'OrigName': folder}, index=[0])
+                # Append each folder to the final data list.
+                dataList = pd.concat([dataList, newRow], ignore_index=True)
+                # Switch the flag to signal that the .xml file was found.
+                xmlFound = True
+                break
+        if xmlFound == False: # If the .xml file was not found in that folder...
+            print(f"\t\tError: Metadata .xml file not found in this folder. User will need to input a GUID for this folder manually.")
+            # Add the .xml file path, GUID (none), and original folder name to the data list.
+            newRow = pd.DataFrame({'XMLFilePath': path.join(folderPath, "no.xml"), 'GUID': None, 'OrigName': folder}, index=[0])
+            # Append each folder to the final data list.
+            dataList = pd.concat([dataList, newRow], ignore_index=True)
+            # Add the folder to the list that has to be manually named.
+            manualList.append(folder)
+
+# Generate output file name to show how the names will change.
+outputFolderNames = "RestoreHarmonyFolders_output_" + datetime.now().strftime("%Y%m%d-%H%M%S") + ".csv"
+# Save the output file with the folder names and their GUIDs.
+dataList.to_csv(path.join(hsFolder, outputFolderNames), index=False)
+
+print(f"\nProposed new folder names saved to {Path(path.join(hsFolder, outputFolderNames)).resolve()}.")
+if len(manualList) > 0:
+    print(f"\tYou need to input a name in the 'GUID' column for the following folders or they will not be renamed:")
+    print(f"\tIf you ran RenameHarmonyFolders to change the names of these folders, you may still have the 'RenameHarmonyFolders_output' .csv file in your 'hs' folder to help.")
+    for manualName in manualList:
+        print(f"\t\t{manualName}")
+
+ ## PART TWO: Open that file (with any user changes) and rename or copy and rename the folders.
+# Allow user to specify the .csv file.
+root = tk.Tk()
+root.withdraw()
+print("\nNote: The selection window may be hidden behind other windows.\n")
+print("\tSelect the .csv file with the folder names.\n")
+inputFolderNames = filedialog.askopenfilename(title="Select the .csv file with the folder names.")
+if inputFolderNames == "":
+    print(f"No .csv file selected. Using the default output file from the previous step...")
+    inputFolderNames = path.join(hsFolder, outputFolderNames)
+
+# Read the .csv file with the folder names and their GUIDs.
+newData = pd.read_csv(inputFolderNames, na_values=['', 'NaN', 'nan', 'None'], keep_default_na=True)
+# Replace any NaN values with None for later.
+newData = newData.replace({np.nan: None})
+
+# Build a GUI and allow user to specify whether they want to rename the folder directly or copy and rename the folder.
+root = tk.Tk()
+print("\nNote: The selection window may be hidden behind other windows.\n")
+root.title("Rename folder(s) directly or create renamed copy?")
+root.geometry("680x200")
+for col in range(3):
+    root.columnconfigure(col, weight=1)
+
+label = tk.Label(root, text = """Changing the folder names back to GUIDs will allow them to be read into Harmony with 'Read Archive'.\n
+    This is only important if you intend to analyze the data in Harmony and the data is no longer in the database (was deleted).\n
+    The folder names can be changed back to the user-given platenames from the .xml metadata files, if necessary.\n\n
+    Would you like to rename the folder(s) directly or create a renamed copy?""")
+label.grid(row=0, column=0, columnspan=3, pady=20, sticky="nw")
+
+def on_click():
+    global renameChoice
+    renameChoice = "rename"
+    root.quit()
+def on_click2():
+    global renameChoice
+    renameChoice = "copy"
+    root.quit()
+def on_click3():
+    global renameChoice
+    renameChoice = "cancel"
+    root.quit()
+    print("No choice selected. Exiting program...")
+    sys.exit(2)
+def on_closing():
+    global renameChoice
+    renameChoice = "cancel"
+    root.quit()
+    print("No choice selected. Exiting program...")
+    sys.exit(2)
+    
+renameButton = tk.Button(root, text="Rename", command=on_click, bg="#FFFFBF")
+copyButton = tk.Button(root, text="Copy", command=on_click2, bg="#D2E9B4")
+cancelButton = tk.Button(root, text="Cancel", command=on_click3, bg="#FFCFBF")
+
+renameButton.grid(row=1, column=0)
+copyButton.grid(row=1, column=1)
+cancelButton.grid(row=1, column=2)
+
+root.protocol("WM_DELETE_WINDOW", on_closing)
+
+root.mainloop()
+
+if renameChoice == "rename":
+    print("Renaming folders...")
+elif renameChoice == "copy":
+    print("Copying and renaming folders...")
+else:
+    print("Exiting program without renaming folders...")
+
+for row in newData.itertuples(index=False):
+    if row.GUID is None:
+        # Get the xml file path from the .csv file.
+        xmlPath = row.XMLFilePath
+        # Get the old folder path from the xml file path.
+        oldFolder = xmlPath.split('\\')[:-1]
+        oldFolderName = "\\".join(oldFolder)
+        # Get the absolute paths for the old and new folders and fix any weirdness.
+        OFNpath = Path(oldFolderName).resolve()
+        print(f"\tSkipping folder {OFNpath} because no new GUID was provided.")
+        errorList.append(OFNpath)
+    else:
+        # Get the xml file path from the .csv file.
+        xmlPath = row.XMLFilePath
+        # Get the old folder path from the xml file path.
+        oldFolder = xmlPath.split('\\')[:-1]
+        oldFolderName = "\\".join(oldFolder)
+        # Get the new folder path from the old folder path and the new plate name from the .csv file.
+        newFolder = oldFolder[:-1]
+        newFolderName = "\\".join(newFolder)
+        newFolderName = path.join(newFolderName, row.GUID)
+
+        # Get the absolute paths for the old and new folders and fix any weirdness.
+        OFNpath = Path(oldFolderName).resolve()
+        NFNpath = Path(newFolderName).resolve()
+        NFNpath_short = NFNpath.relative_to(Path(hsFolder).resolve())
+
+        print(f"\t{OFNpath} --> ~\\{NFNpath_short}")
+
+        # Based on the user's choice, copy or rename each folder.
+        if renameChoice == "copy": # If the user indicated 'copy'...
+            # Create the new folder if it doesn't exist already.
+            NFNpath.mkdir(parents=True, exist_ok=True)
+            # Copy the files from the old folder to the new folder.
+            copytree(OFNpath, NFNpath, dirs_exist_ok=True)
+        elif renameChoice == "rename": # If the user indicated 'rename'...
+                # Rename the old folder with the new folder name.
+                try:
+                    rename(OFNpath, NFNpath)
+                except FileExistsError:
+                    print(f"\t\tError: Folder {NFNpath_short} already exists in this directory. Skipping this folder.")
+                    errorList.append(OFNpath)
+        else:
+            break
+
+print(f"\nFinished processing folders in {Path(hsFolder).resolve()}.\n")
+
+if len(errorList) > 0:
+    print("\tThe following folders could not be renamed because a folder with that name already exists in the directory or no new name was available/provided:")
+    for f in errorList:
+        print(f"\t\t{f}")
+else:
+    print("\tAll folders were renamed successfully.")
+
+# print(f"\tDetails saved to {Path(path.join(hsFolder, outputFile)).resolve()}.")
+
+sys.exit(0)
