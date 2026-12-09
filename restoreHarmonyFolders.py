@@ -96,7 +96,7 @@ def main():
         # Replace any NaN values with None for later.
         newData = newData.replace({np.nan: None})
 
-        if newData['GUID'] not in newData.columns: # If the GUID column doesn't exist in the .csv file...
+        if 'GUID' not in newData.columns: # If the GUID column doesn't exist in the .csv file...
             print("Error: No GUID column exists in the chosen .csv file. Using the default output file from the previous step...")
             inputFolderNames = path.join(hsFolder, outputFolderNames)
         if newData['GUID'].isnull().all(): # If the whole GUID column is empty...
@@ -257,6 +257,9 @@ def main():
         print(f"\tDetails saved to {Path(path.join(hsFolder, outputFile)).resolve()}.")
 
         sys.exit(0)
+
+    except SystemExit as e:
+        print(f"\n\tProgram exited with code {e.code}.")
 
     finally:
         input("\nPress Enter to close this window...\n")
