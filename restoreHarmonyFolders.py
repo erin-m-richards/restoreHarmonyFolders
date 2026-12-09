@@ -86,15 +86,22 @@ def main():
         root.withdraw()
         print("\nNote: The selection window may be hidden behind other windows.\n")
         print("\tSelect the .csv file with the folder names.\n")
-        inputFolderNames = filedialog.askopenfilename(title="Select the .csv file with the folder names.")
+        inputFolderNames = filedialog.askopenfilename(title="Select the .csv file with the folder names.", filetypes=[("CSV file", "*.csv")])
         if inputFolderNames == "":
-            print(f"No .csv file selected. Using the default output file from the previous step...")
+            print("No .csv file selected. Using the default output file from the previous step...")
             inputFolderNames = path.join(hsFolder, outputFolderNames)
 
         # Read the .csv file with the folder names and their GUIDs.
         newData = pd.read_csv(inputFolderNames, na_values=['', 'NaN', 'nan', 'None'], keep_default_na=True)
         # Replace any NaN values with None for later.
         newData = newData.replace({np.nan: None})
+
+        if 'GUID' not in newData.columns: # If the GUID column doesn't exist in the .csv file...
+            print("Error: No GUID column exists in the chosen .csv file. Using the default output file from the previous step...")
+            inputFolderNames = path.join(hsFolder, outputFolderNames)
+        if newData['GUID'].isnull().all(): # If the whole GUID column is empty...
+            print("Error: No GUID names exist in the .csv file so no folders will be renamed. Exiting program...")
+            sys.exit(3)
 
         # Build a GUI and allow user to specify whether they want to rename the folder directly or copy and rename the folder.
         root = tk.Tk()
@@ -157,6 +164,7 @@ def main():
             print(f"Copying and renaming folders to {RFpath}...")
         else:
             print("Exiting program without renaming folders...")
+            sys.exit(2)
 
         # Save printed details to a .txt file for investigation later.
         sys.stdout = open(path.join(hsFolder, outputFile), 'a', encoding='utf-8')
@@ -178,6 +186,7 @@ def main():
                     print(f"\tError: Important metadata file {path.basename(importantFile)} not found. User will need to copy this file manually to the 'restored' folder.")
         else:
             print("Exiting program without renaming folders.")
+            sys.exit(2)
 
         for row in newData.itertuples(index=False):
             if row.GUID is None:
@@ -227,6 +236,7 @@ def main():
                         print(f"\t\tError: Folder {NFNpath_short} already exists in this directory. Skipping this folder.")
                         errorList.append(OFNpath)
                 else:
+                    sys.exit(2)
                     break
 
         # Go back to printing to the Terminal.
@@ -239,11 +249,17 @@ def main():
             for f in errorList:
                 print(f"\t\t{f}")
         else:
-            print("\tAll folders were renamed successfully.")
+            if renameChoice == "rename":
+                print("\tAll folders were renamed successfully.")
+            elif renameChoice == "copy":
+                print(f"\tAll folders were copied to {Path(restoredFolder).resolve()} and renamed successfully.")
 
         print(f"\tDetails saved to {Path(path.join(hsFolder, outputFile)).resolve()}.")
 
         sys.exit(0)
+
+    except SystemExit as e:
+        print(f"\n\tProgram exited with code {e.code}.")
 
     finally:
         input("\nPress Enter to close this window...\n")
