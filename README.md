@@ -71,7 +71,7 @@ ______________________________________________________________________________
 
 6. (Run) A .csv output file is generated, matching each folder to the GUID in the .xml file. If the .xml file cannot be found, add the GUID to the 'GUID" column of this .csv and save it BEFORE the next step.
 
-&emsp;&emsp;&emsp; If you changed your folder names to the user-given plate names using [renameHarmonyFolders](https://github.com/erin-m-richards/renameHarmonyFolders/tree/main), your output file with the original GUID folder names may still be present.
+&emsp;&emsp;&emsp; If you changed your folder names to the user-given plate names using [renameHarmonyFolders](https://github.com/erin-m-richards/renameHarmonyFolders/), your output file with the original GUID folder names may still be present.
 
 &emsp;&emsp;&emsp; The location and name of the output file is given in the Terminal as a printed message.
 
@@ -90,3 +90,12 @@ _After you run Steps 1-3 above_, you can also turn this script into its own .exe
 1. Download the [PyInstaller](https://pyinstaller.org/en/stable/) package with ``pip install PyInstaller``.
 2. Then run ``pyinstaller --clean --onefile --name restoreHarmonyFolders path\to\restoreHarmonyFolders.py``. It may take a while to compile.
 3. After it is complete, you can simply double-click the restoreHarmonyFolders.exe file to run the program.
+
+______________________________________________________________________________
+
+## Troubleshooting
+Interpreting ``sys.exit`` codes:
+&emsp;&emsp;&emsp; 0: Code ran successfully.
+&emsp;&emsp;&emsp; 1: Error caused by not choosing an 'hs' Archive folder.
+&emsp;&emsp;&emsp; 2: Error caused by not choosing either 'Rename' or 'Copy'.
+&emsp;&emsp;&emsp; 3: Error caused by choosing a .csv file where the whole GUID column is ``None``. No files will be renamed.
