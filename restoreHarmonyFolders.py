@@ -239,7 +239,10 @@ def main():
             for f in errorList:
                 print(f"\t\t{f}")
         else:
-            print("\tAll folders were renamed successfully.")
+            if renameChoice == "rename":
+                print("\tAll folders were renamed successfully.")
+            elif renameChoice == "copy":
+                print(f"\tAll folders were copied to {Path(restoredFolder).resolve()} and renamed successfully.")
 
         print(f"\tDetails saved to {Path(path.join(hsFolder, outputFile)).resolve()}.")
 
